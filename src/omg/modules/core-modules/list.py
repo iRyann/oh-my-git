@@ -4,7 +4,7 @@ import sys
 from typing import List
 
 import omg.core.repositories
-from omg.core.tui.colors import blue, green, yellow
+from omg.core.tui.colors import blue, green, yellow, grey, dark_blue
 from omg.core.tui.components import LOG, LOG_WARNING
 
 
@@ -72,7 +72,7 @@ def entrypoint(argv: List[str]) -> None:
         for repository_name in repositories_names:
             tags = (
                 ""
-                if repositories[repository_name]["tags"] == None
+                if repositories[repository_name]["tags"] == None or not repositories[repository_name]["tags"]
                 else f'\n\ttags: {" ".join(repositories[repository_name]["tags"])}'
             )
             icons = (
@@ -80,14 +80,17 @@ def entrypoint(argv: List[str]) -> None:
                 if not len(repositories[repository_name]["icons"])
                 else f'\n\ticons: {" ".join(repositories[repository_name]["icons"])}'                
             )
-            buffer += f'{blue(repository_name)}\n\torigin: {repositories[repository_name]["origin"]}\n\tpath: {repositories[repository_name]["path"]}\n\tauthor: {repositories[repository_name]["author"]}{icons}{tags}\n'
+
+            repository_displayed_name = f'{dark_blue(repository_name)} {grey("(virtual)")}' if repositories[repository_name]["virtual"] else blue(repository_name)
+            
+            buffer += f'{repository_displayed_name}\n\torigin: {repositories[repository_name]["origin"]}\n\tpath: {repositories[repository_name]["path"]}\n\tauthor: {repositories[repository_name]["author"]}{icons}{tags}\n\n'
 
     # format output -> ls style
     elif len(repositories_names):
         terminal_width, _ = os.get_terminal_size()
         max_len = max([(len(repository_name)+len(repositories[repository_name]["icons"])*2) for repository_name in repositories_names])
         formatted_repositories_names = [
-            (repository_name + " " + "".join(repositories[repository_name]["icons"]) + " " * (3 + max_len - len(repository_name) - len(repositories[repository_name]["icons"])*2))
+            ((grey(repository_name) if repositories[repository_name]["virtual"] else repository_name) + " " + "".join(repositories[repository_name]["icons"]) + " " * (3 + max_len - len(repository_name) - len(repositories[repository_name]["icons"])*2))
             for repository_name in repositories_names
         ]
 

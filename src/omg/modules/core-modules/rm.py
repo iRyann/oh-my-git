@@ -59,7 +59,10 @@ def entrypoint(argv : List[str])->None:
     removed_buffer = ""
 
     for repository_name in repositories_names:
-        removed_buffer += f'{red("- ")}{repositories[repository_name]["path"]} known as {red(repository_name)}\n'
+        if repositories[repository_name]["virtual"]:
+            removed_buffer += f'{red("- ")}{repositories[repository_name]["origin"]} (virtual) known as {red(repository_name)}\n'            
+        else:
+            removed_buffer += f'{red("- ")}{repositories[repository_name]["path"]} known as {red(repository_name)}\n'
 
     if repositories_names != []:
         # remove the repositories from the file system

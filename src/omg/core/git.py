@@ -26,3 +26,6 @@ def get_origin(repository_path: str)->str:
     return_code, origin = exec("remote -v | grep ^origin",repository_path,True)
     origin = origin.split("origin\t")[1].split(" (fetch)")[0]
     return origin
+
+def check_if_url_is_repository(url: str) -> bool:
+    return exec(f"ls-remote '{url}'",None,True)[0] == None

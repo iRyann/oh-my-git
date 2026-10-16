@@ -7,7 +7,7 @@ from omg.core.exceptions import (InvalidRepositoryDataStructureException,
                              RepositoryDoesNotExistsException,
                              SystemCallErrorException)
 
-REPOSITORIY_DATA_FIELDS = ["author", "path", "origin", "tags","icons"]
+REPOSITORIY_DATA_FIELDS = ["author", "path", "origin", "tags","icons","virtual"]
 
 OMG_DATA_PATH = os.path.join(os.path.expanduser("~"), ".omg")
 REPOSITORIES_REGISTER_PATH = os.path.join(OMG_DATA_PATH, "repositories.json")
@@ -35,6 +35,7 @@ def check_repository(repository_proxy: str) -> bool:
 
     # check if repository_proxy is known, if yes retrieve path
     if repository_proxy in REPOSITORIES.keys():
+        if REPOSITORIES[repository_proxy]["virtual"]:   return "virtual"
         repository_path = REPOSITORIES[repository_proxy]["path"]
     elif repository_path not in [
         repository_data["path"] for repository_data in REPOSITORIES.values()
@@ -52,7 +53,11 @@ def check_repository(repository_proxy: str) -> bool:
 def clean_repositories() -> None:
     repositories_names = list(REPOSITORIES.keys())
     for repository_name in repositories_names:
-        if not os.path.exists(REPOSITORIES[repository_name]["path"]):
+        if (
+            not REPOSITORIES[repository_name]["virtual"]
+            and REPOSITORIES[repository_name]["path"]
+            and not os.path.exists(REPOSITORIES[repository_name]["path"])
+        ):
             del REPOSITORIES[repository_name]
 
 

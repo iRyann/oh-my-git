@@ -63,7 +63,8 @@ def entrypoint(argv : List[str])->None:
         "origin": args.remote_url,
         "path" : os.path.realpath(args.path),
         "tags" : args.tags,
-        "icons" : []
+        "icons" : [],
+        "virtual" : False
     })
     
     omg.core.repositories.save_repositories()
