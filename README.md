@@ -34,12 +34,15 @@ Tout se filtre avec des **sélecteurs** : `omg pull tag:work`, `omg exec @dirty 
 ## Démarrer en 2 minutes
 
 ```bash
-pip install .                    # Python 3.10+, aucune dépendance
+pip install -e .                 # depuis le clone (Python 3.10+, aucune dépendance) ; vérifier : omg --version
 eval "$(omg init zsh)"           # dans ~/.zshrc : vrai `omg cd` + complétion (bash, fish aussi)
 omg find ~/dev                   # enregistre tous les dépôts trouvés
 omg profile add work --email me@acme.com --ssh-key ~/.ssh/id_acme --match 'github.com/acme/**'
 omg status                       # ce qui demande votre attention
 ```
+
+> `zsh: bad pattern` ou `'init' is not an omg command` au moment du `eval` : le `omg` du PATH est une
+> ancienne installation. Réinstallez depuis le clone (`pip install -e .`) et vérifiez avec `which omg` et `omg --version`.
 
 ## Toutes les commandes
 
