@@ -1,31 +1,31 @@
-from omg.core.tui.components import REPOSITORY_DOES_NOT_EXIST_MESSAGE
-from omg.core.exceptions import RepositoryDoesNotExistsException
-import omg.core.repositories
-from typing import List
-import omg.core.config
-import argparse
-from omg.core.tui.argparser import OmgArgumentParser
-import sys
-import os
+import shlex
+import subprocess
 
-def entrypoint(argv : List[str])->None:
-    # init parser
-    parser = OmgArgumentParser(
-                        prog='omg edit',
-                        description="omg edit opens a repository in your preferred editor (see `omg config prefered-editor`).",
-                        epilog="See 'omg --help' to get further help")
+from omg.core.command import Command
+from omg.core.exceptions import OmgException
 
-    # add arguments
-    parser.add_argument("repository_alias",help="select the repository by its alias",type=str,default=None)
 
-    # parse argv
-    args = parser.parse_args(argv)
+class EditCommand(Command):
+    name = "edit"
+    icon = "edit"
+    group = "workspace"
+    order = 20
+    help = "Open a repository in your editor"
+    description = "omg edit opens a repository in your preferred editor (see `omg config prefered-editor`)."
+    repo_args = "one"
 
-    # fetch config
-    prefered_editor = omg.core.config.get_config("prefered-editor")
+    def configure(self, parser):
+        parser.add_argument("repository_alias", nargs="?", default=".", metavar="REPO", help="alias or path (default: here)")
 
-    if omg.core.repositories.check_repository(args.repository_alias):
-        os.chdir(omg.core.repositories.get_repository(args.repository_alias)["path"])
-        os.system(f"{prefered_editor} .")
-    else:
-        raise RepositoryDoesNotExistsException(REPOSITORY_DOES_NOT_EXIST_MESSAGE(args.repository_alias))
+    def run(self, ctx, args):
+        alias, repository = ctx.repository(args.repository_alias)
+        if repository.get("kind") == "virtual":
+            raise OmgException(f"{alias} is virtual: use 'omg open {alias}:<file>' or 'omg materialize {alias}'")
+        editor = ctx.config.get_config("prefered-editor") or "vi"
+        try:
+            subprocess.run(shlex.split(editor) + ["."], cwd=repository["path"])
+        except FileNotFoundError:
+            raise OmgException(f"Editor '{editor}' not found. Change it with 'omg config prefered-editor <command>'")
+
+
+COMMAND = EditCommand()

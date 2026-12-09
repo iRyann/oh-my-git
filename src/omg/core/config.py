@@ -10,6 +10,10 @@ DEFAULT_CONFIG = {
     # tui
     "theme": "mocha",        # catppuccin flavour: mocha, macchiato, frappe, latte
     "nerd-font": True,       # use Nerd Font glyphs (set to false for plain unicode)
+    # cloning
+    "clone-root": "",        # where `omg clone` puts repositories (empty: current directory)
+    "clone-layout": "flat",  # flat: <root>/<repo>   host: <root>/<host>/<owner>/<repo>
+    "clone-protocol": "ssh", # protocol used to expand shortcuts such as gh:owner/repo
 }
 DEFAUT_CONFIG = DEFAULT_CONFIG  # backward compatibility
 
@@ -39,6 +43,10 @@ def get_config(config_field: str):
 
 def set_config(config_field: str, value) -> None:
     _load()[config_field] = value
+
+
+def unset_config(config_field: str) -> None:
+    _load().pop(config_field, None)
 
 
 def get_configs() -> dict:

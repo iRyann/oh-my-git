@@ -75,6 +75,7 @@ class Commit:
 class RepositoryStatus:
     exists: bool = True
     is_git: bool = True
+    virtual: bool = False
     branch: str = ""
     detached: bool = False
     upstream: str = ""
@@ -88,6 +89,12 @@ class RepositoryStatus:
     stashes: int = 0
     last_commit: Optional[Commit] = None
     error: str = ""
+
+    def to_json(self) -> dict:
+        data = {name: getattr(self, name) for name in self.__dataclass_fields__}
+        data["state"] = self.state
+        data["changes"] = self.changes
+        return data
 
     @property
     def changes(self) -> int:
@@ -103,9 +110,11 @@ class RepositoryStatus:
 
     @property
     def state(self) -> str:
-        """One of: missing, error, conflict, dirty, diverged, ahead, behind, clean."""
+        """One of: missing, virtual, error, conflict, dirty, diverged, ahead, behind, clean."""
         if not self.exists:
             return "missing"
+        if self.virtual and not self.error:
+            return "virtual"
         if not self.is_git or self.error:
             return "error"
         if self.conflicts:
@@ -168,6 +177,20 @@ def get_status(repository_path: str) -> RepositoryStatus:
     _parse_status(out, status)
     commits = get_commits(repository_path, 1)
     status.last_commit = commits[0] if commits else None
+    return status
+
+
+def get_virtual_status(repository_path: str) -> RepositoryStatus:
+    """Status of a virtual repository (a bare partial clone): no work tree, only history."""
+    status = RepositoryStatus(virtual=True)
+    if not os.path.isdir(repository_path):
+        status.exists = False
+        return status
+    status.branch = _out(["symbolic-ref", "--short", "HEAD"], repository_path) or "HEAD"
+    commits = get_commits(repository_path, 1)
+    status.last_commit = commits[0] if commits else None
+    if not commits:
+        status.error = "empty or unreadable virtual repository"
     return status
 
 
@@ -243,9 +266,10 @@ LANGUAGES = {
 }
 
 
-def get_languages(repository_path: str, top: int = 5) -> List[Tuple[str, float]]:
+def get_languages(repository_path: str, top: int = 5, virtual: bool = False) -> List[Tuple[str, float]]:
     """Language breakdown by number of tracked files (ignores docs/config when code exists)."""
-    out = _out(["ls-files"], repository_path)
+    args = ["ls-tree", "-r", "--name-only", "HEAD"] if virtual else ["ls-files"]
+    out = _out(args, repository_path)
     counter: Counter = Counter()
     for path in out.splitlines():
         ext = path.rsplit(".", 1)[-1].lower() if "." in os.path.basename(path) else ""

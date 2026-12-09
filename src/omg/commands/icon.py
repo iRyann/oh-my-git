@@ -1,43 +1,36 @@
-import sys
-from typing import List
-
-import omg.core.repositories
-from omg.core.exceptions import RepositoryDoesNotExistsException
-from omg.core.tui.argparser import OmgArgumentParser
-from omg.core.tui.components import LOG_ERROR, REPOSITORY_DOES_NOT_EXIST_MESSAGE, grapheme_count
-
-DESCRIPTION = "decorate a repository with icons"
+from omg.core.command import Command
+from omg.core.exceptions import OmgException
+from omg.core.tui.components import grapheme_count
 
 
-def entrypoint(argv: List[str]) -> None:
-    parser = OmgArgumentParser(
-        prog='omg icon',
-        description="omg icon allows you to append unicode characters after your repository's alias.\n"
-                    "You can copy and paste icons from here : https://www.amp-what.com/",
-        epilog="See 'omg --help' to get further help")
-    parser.add_argument("repository_proxy", help="select the repository by its alias", nargs="?", type=str, default=".")
-    parser.add_argument("--add", help="add a new unicode icon", type=str)
-    parser.add_argument("--remove", help="remove an icon", type=str)
-    args = parser.parse_args(argv)
+class IconCommand(Command):
+    name = "icon"
+    icon = "icon"
+    group = "repositories"
+    order = 50
+    help = "Decorate a repository with icons"
+    description = ("omg icon allows you to append unicode characters after your repository's alias.\n"
+                   "You can copy and paste icons from here : https://www.amp-what.com/")
+    repo_args = "one"
 
-    repository = omg.core.repositories.get_repository_from_proxy(args.repository_proxy)
-    if not repository:
-        raise RepositoryDoesNotExistsException(REPOSITORY_DOES_NOT_EXIST_MESSAGE(args.repository_proxy))
+    def configure(self, parser):
+        parser.add_argument("repository_proxy", nargs="?", default=".", metavar="REPO", help="alias or path (default: here)")
+        parser.add_argument("--add", help="add a new unicode icon")
+        parser.add_argument("--remove", help="remove an icon")
 
-    if args.add:
-        # one user-perceived character: accepts composed emojis such as ❤️, 👍🏽 or flags
-        if args.add.strip() and grapheme_count(args.add) == 1:
+    def run(self, ctx, args):
+        alias, repository = ctx.repository(args.repository_proxy)
+        if args.add:
+            # one user-perceived character: accepts composed emojis such as ❤️, 👍🏽 or flags
+            if not (args.add.strip() and grapheme_count(args.add) == 1):
+                raise OmgException(f"The input '{args.add}' is not a valid icon (a single character is expected)")
             if args.add not in repository["icons"]:
                 repository["icons"].append(args.add)
-        else:
-            LOG_ERROR(f"The input '{args.add}' is not a valid icon (a single character is expected)")
-            sys.exit(1)
-    if args.remove:
-        if args.remove in repository["icons"]:
+        if args.remove:
+            if args.remove not in repository["icons"]:
+                raise OmgException(f"The icon '{args.remove}' is not one of the repository '{alias}'")
             repository["icons"].remove(args.remove)
-        else:
-            name = omg.core.repositories.get_repository_name(repository)
-            LOG_ERROR(f"The icon '{args.remove}' is not one of the repository '{name}'")
-            sys.exit(1)
+        ctx.repos.save_repositories()
 
-    omg.core.repositories.save_repositories()
+
+COMMAND = IconCommand()

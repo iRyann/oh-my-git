@@ -6,6 +6,7 @@ import pytest
 import omg.core.config as config
 import omg.core.repositories as repositories
 import omg.core.tui.theme as theme
+import omg.modules as modules
 
 GIT_ENV = {
     "GIT_AUTHOR_NAME": "Ada", "GIT_AUTHOR_EMAIL": "ada@example.com",
@@ -40,6 +41,7 @@ def omg_home(tmp_path, monkeypatch):
     config.reset()
     repositories.reset()
     theme.reset()
+    modules.reset()
     yield home
     config.reset()
     repositories.reset()
@@ -86,6 +88,7 @@ def run_omg(capsys):
         config.reset()
         repositories.reset()
         theme.reset()
+        modules.reset()
         code = 0
         try:
             main(list(argv))

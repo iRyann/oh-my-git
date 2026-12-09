@@ -12,6 +12,7 @@ STATE_COLORS = {
     "conflict": "red",
     "error": "red",
     "missing": "overlay0",
+    "virtual": "lavender",
 }
 
 STATE_LABELS = {
@@ -23,13 +24,14 @@ STATE_LABELS = {
     "conflict": "conflicts",
     "error": "error",
     "missing": "missing",
+    "virtual": "virtual",
 }
 
 
 def state_dot(status: RepositoryStatus) -> str:
     if status is None:
         return style(icon("dot_empty"), fg="overlay0")
-    glyph = icon("dot_empty") if status.state == "missing" else icon("dot")
+    glyph = {"missing": icon("dot_empty"), "virtual": icon("cloud")}.get(status.state, icon("dot"))
     return style(glyph, fg=STATE_COLORS[status.state])
 
 
@@ -46,6 +48,8 @@ def changes_label(status: RepositoryStatus) -> str:
         return ""
     if not status.exists:
         return style("not found on disk", fg="overlay0", italic=True)
+    if status.state == "virtual":
+        return style("virtual", fg="lavender", italic=True)
     if not status.healthy:
         return style(status.error or "not a git repository", fg="red", italic=True)
     parts = []
@@ -63,7 +67,7 @@ def changes_label(status: RepositoryStatus) -> str:
 
 def sync_label(status: RepositoryStatus) -> str:
     """Starship-like ahead/behind indicator."""
-    if status is None or not status.healthy:
+    if status is None or not status.healthy or status.virtual:
         return ""
     if not status.upstream:
         return style("no upstream", fg="overlay0", italic=True) if status.branch != "detached" else ""

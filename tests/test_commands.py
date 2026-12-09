@@ -35,11 +35,11 @@ def test_version(run_omg):
 
 
 def test_debug_shows_tracebacks(run_omg, monkeypatch):
-    import omg.commands.list as list_command
+    from omg.commands.list import ListCommand
 
-    def boom(argv):
+    def boom(self, ctx, args):
         raise ValueError("kaboom")
-    monkeypatch.setattr(list_command, "entrypoint", boom)
+    monkeypatch.setattr(ListCommand, "run", boom)
 
     code, _, err = run_omg("list")
     assert code == 1 and "kaboom" in err and "--debug" in err and "Traceback" not in err

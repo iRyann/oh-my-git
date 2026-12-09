@@ -1,32 +1,36 @@
 import sys
-from typing import List
 
-import omg.core.git
-import omg.core.repositories
-from omg.core.tui.argparser import OmgArgumentParser
-from omg.core.tui.components import LOG_ERROR, REPOSITORY_DOES_NOT_EXIST_MESSAGE
-
-DESCRIPTION = "commit in a repository"
+from omg.core.command import Command
+from omg.core.exceptions import OmgException
 
 
-def entrypoint(argv: List[str]) -> None:
-    parser = OmgArgumentParser(
-        prog='omg commit',
-        description='omg commit allows you to commit changes to a repository referenced by its alias.\n'
-                    'Every argument after the alias is given to `git commit` as is.\n\n'
-                    'example:\n  omg commit api -am "fix: typo"',
-        epilog="See 'omg --help' to get further help")
-    parser.add_argument("repository_alias", help="alias of the target repository", type=str)
-    parser.add_argument("commit_arguments", help="arguments and options given to git commit", nargs="*")
+class CommitCommand(Command):
+    name = "commit"
+    icon = "commit_cmd"
+    group = "git"
+    order = 50
+    help = "Commit in a repository"
+    description = ("omg commit allows you to commit changes to a repository referenced by its alias.\n"
+                   "Every argument after the alias is given to `git commit` as is.")
+    examples = ['omg commit api -am "fix: typo"']
+    repo_args = "one"
 
-    # only the alias is parsed by omg: everything else belongs to git commit
-    args = parser.parse_args(argv[:1])
-    commit_arguments = argv[1:]
+    def configure(self, parser):
+        parser.add_argument("repository_alias", metavar="REPO", help="alias of the target repository")
+        parser.add_argument("commit_arguments", nargs="*", help="arguments and options given to git commit")
 
-    repository_path = omg.core.repositories.check_repository(args.repository_alias)
-    if not repository_path:
-        LOG_ERROR(REPOSITORY_DOES_NOT_EXIST_MESSAGE(args.repository_alias))
-        sys.exit(1)
+    def parse(self, argv):
+        # only the alias belongs to omg: everything else is for git commit
+        args = self.build_parser().parse_args(argv[:1])
+        args.commit_arguments = argv[1:]
+        return args
 
-    # arguments are passed as a list: no shell, so quotes and spaces are preserved
-    sys.exit(omg.core.git.call(["commit", *commit_arguments], repository_path))
+    def run(self, ctx, args):
+        path = ctx.repos.check_repository(args.repository_alias)
+        if not path:
+            from omg.core.tui.components import REPOSITORY_DOES_NOT_EXIST_MESSAGE
+            raise OmgException(REPOSITORY_DOES_NOT_EXIST_MESSAGE(args.repository_alias))
+        sys.exit(ctx.git.call(["commit", *args.commit_arguments], path))
+
+
+COMMAND = CommitCommand()

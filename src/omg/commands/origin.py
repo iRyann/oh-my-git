@@ -1,17 +1,13 @@
 import shlex
 import subprocess
 import webbrowser
-from typing import List
 
 import omg.core.config
-import omg.core.repositories
-from omg.core.exceptions import OmgException, RepositoryDoesNotExistsException
+from omg.core.command import Command
+from omg.core.exceptions import OmgException
 from omg.core.git import web_url
-from omg.core.tui.argparser import OmgArgumentParser
-from omg.core.tui.components import LOG, REPOSITORY_DOES_NOT_EXIST_MESSAGE
 from omg.core.tui.colors import style
-
-DESCRIPTION = "open / show the remote origin"
+from omg.core.tui.components import LOG
 
 
 def open_in_browser(url: str) -> None:
@@ -28,25 +24,33 @@ def open_in_browser(url: str) -> None:
         raise OmgException("No web browser found. Set one with 'omg config prefered-web_browser <command>'")
 
 
-def entrypoint(argv: List[str]) -> None:
-    parser = OmgArgumentParser(
-        prog='omg origin',
-        description="omg origin shows or opens (in your preferred web browser) the origin of a repository.",
-        epilog="See 'omg --help' to get further help")
-    parser.add_argument("repository_alias", help="select the repository by its alias", nargs="?", type=str, default=".")
-    parser.add_argument("-s", "--show", help="only show the origin in the terminal, without opening it",
-                        action="store_true")
-    args = parser.parse_args(argv)
+class OriginCommand(Command):
+    name = "origin"
+    icon = "origin"
+    group = "workspace"
+    order = 30
+    help = "Open / show the remote origin"
+    description = "omg origin shows or opens (in your preferred web browser) the origin of a repository."
+    repo_args = "one"
+    json_capable = True
 
-    repository = omg.core.repositories.get_repository_from_proxy(args.repository_alias)
-    if not repository:
-        raise RepositoryDoesNotExistsException(REPOSITORY_DOES_NOT_EXIST_MESSAGE(args.repository_alias))
-    if not repository["origin"]:
-        raise OmgException("This repository has no origin.")
+    def configure(self, parser):
+        parser.add_argument("repository_alias", nargs="?", default=".", metavar="REPO", help="alias or path (default: here)")
+        parser.add_argument("-s", "--show", action="store_true", help="only show the origin, without opening it")
 
-    if args.show:
-        print(repository["origin"])
-        return
-    url = web_url(repository["origin"])
-    LOG(f"Opening {style(url, fg='sapphire', underline=True)}")
-    open_in_browser(url)
+    def run(self, ctx, args):
+        alias, repository = ctx.repository(args.repository_alias)
+        if not repository["origin"]:
+            raise OmgException("This repository has no origin.")
+        self.show = args.show or ctx.json
+        return {"alias": alias, "origin": repository["origin"], "url": web_url(repository["origin"])}
+
+    def render(self, ctx, result):
+        if self.show:
+            print(result["origin"])
+            return
+        LOG(f"Opening {style(result['url'], fg='sapphire', underline=True)}")
+        open_in_browser(result["url"])
+
+
+COMMAND = OriginCommand()

@@ -35,6 +35,25 @@ _ICONS = {
     "arrow":      ("", "→"),       # nf-fa-arrow_right
     "plus":       ("", "+"),       # nf-fa-plus
     "minus":      ("", "-"),       # nf-fa-minus
+    "cloud":      ("\uf0c2", "☁"),       # nf-fa-cloud
+    "lock":       ("\uf023", "⚿"),       # nf-fa-lock
+    "id":         ("\uf2c2", "☺"),       # nf-fa-id_card_o
+    "key":        ("\uf084", "⚷"),       # nf-fa-key
+    "heart":      ("\uf004", "♥"),       # nf-fa-heart
+    "fire":       ("\uf06d", "^"),       # nf-fa-fire
+    "calendar":   ("\uf073", "▦"),       # nf-fa-calendar
+    "doctor":     ("\uf0f0", "+"),       # nf-fa-user_md
+    "exec":       ("\uf120", "$"),
+    "fetch":      ("\uf0ed", "↓"),       # nf-fa-cloud_download
+    "status":     ("\uf0e4", "◔"),       # nf-fa-tachometer
+    "shell":      ("\uf489", "$"),       # nf-oct-terminal
+    "file":       ("\uf15b", "▫"),       # nf-fa-file
+    "eye":        ("\uf06e", "◉"),       # nf-fa-eye
+    "upload":     ("\uf093", "↑"),       # nf-fa-upload
+    "box":        ("\uf187", "▣"),       # nf-fa-archive
+    "chart":      ("\uf080", "▮"),       # nf-fa-bar_chart
+    "window":     ("\uf2d0", "▭"),       # nf-fa-window_maximize
+    "plug":       ("\uf1e6", "⏚"),       # nf-fa-plug
     # commands
     "cd":         ("", "▸"),
     "clone":      ("", "↓"),       # nf-fa-download
