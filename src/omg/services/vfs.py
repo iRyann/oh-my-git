@@ -253,3 +253,36 @@ class VirtualRepositoryService:
             shutil.rmtree(cache, ignore_errors=True)
         hooks.emit("post_materialize", alias=alias, path=destination, sparse=list(sparse))
         return repositories.get_repository(alias)
+
+
+# --------------------------------------------------------------------------- #
+def split_target(ctx, spec: str = None):
+    """'alias:path', 'alias' or a path inside a registered repository -> (alias, path in repo)."""
+    spec = spec or "."
+    alias, sep, inner = spec.partition(":")
+    registered = repositories.get_repositories()
+    if sep and alias in registered:
+        return alias, clean(inner)
+    if spec in registered:
+        return spec, ""
+    absolute = os.path.realpath(spec)
+    found = repositories.resolve(absolute) if os.path.exists(absolute) else None
+    if found:
+        root = os.path.realpath(registered[found]["path"])
+        return found, clean(os.path.relpath(absolute, root)) if absolute != root else ""
+    from omg.core.exceptions import RepositoryDoesNotExistsException
+    raise RepositoryDoesNotExistsException(f"'{spec}' is neither a repository (alias[:path]) nor inside one")
+
+
+def complete_target(ctx, current: str) -> List[str]:
+    """Completion of 'alias:path' (paths come from the tree: nothing is downloaded)."""
+    registered = repositories.get_repositories()
+    alias, sep, inner = current.partition(":")
+    if not sep or alias not in registered:
+        return [a + ":" for a in registered if a.startswith(current)] + [a for a in registered if a.startswith(current)]
+    parent = posixpath.dirname(inner)
+    try:
+        entries = ctx.vfs.source(alias).list(parent)
+    except Exception:
+        return []
+    return [f"{alias}:{e.path}{'/' if e.is_dir else ''}" for e in entries]

@@ -24,8 +24,19 @@ omg() {{
 
 BASH_COMPLETION = r'''
 _omg_complete() {
-  local cur="${COMP_WORDS[COMP_CWORD]}"
-  COMPREPLY=($(compgen -W "$(_omg_bin autocomplete "$COMP_CWORD" "${COMP_WORDS[@]}" 2>/dev/null)" -- "$cur"))
+  local line="${COMP_LINE:0:COMP_POINT}" cur IFS
+  local -a words candidates
+  read -ra words <<< "$line"
+  [[ "$line" =~ [[:space:]]$ ]] && words+=("")
+  cur="${words[${#words[@]}-1]}"
+  IFS=$'\n'
+  candidates=($(_omg_bin autocomplete "$(( ${#words[@]} - 1 ))" "${words[@]}" 2>/dev/null | tr ' ' '\n'))
+  COMPREPLY=($(compgen -W "${candidates[*]}" -- "$cur"))
+  # bash splits words on ':' (repo:path): drop what is already typed before it
+  if [[ "$cur" == *:* && "$COMP_WORDBREAKS" == *:* ]]; then
+    local prefix="${cur%:*}:"
+    COMPREPLY=("${COMPREPLY[@]#"$prefix"}")
+  fi
 }
 complete -o default -F _omg_complete omg
 '''

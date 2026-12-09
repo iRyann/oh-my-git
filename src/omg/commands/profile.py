@@ -32,7 +32,7 @@ class ProfileCommand(Command):
     icon = "id"
     group = "settings"
     order = 15
-    help = "Identities: switch between work and personal"
+    help = "Identities (work, personal...)"
     json_capable = True
     description = ("A profile is an identity: git name/email, signing key, ssh key, forge accounts\n"
                    "(tokens read from an env var or a command, never stored), a clone root and rules\n"

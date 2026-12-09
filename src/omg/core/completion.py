@@ -76,7 +76,9 @@ def complete(words: List[str], cword: int) -> List[str]:
 
     custom = getattr(command, "complete", None)
     if custom is not None:
-        return custom(Context(), words[index + 1:cword], current)
+        result = custom(Context(), words[index + 1:cword], current)
+        if result is not None:
+            return result
 
     registered = repositories.get_repositories()
     positionals = [w for w in words[index + 1:cword] if not w.startswith("-")]
