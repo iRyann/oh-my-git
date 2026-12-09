@@ -1,6 +1,7 @@
 # omg : audit et proposition d'architecture
 
 > Statut : proposition (RFC). Base : la branche `claude/great-galileo-r6xge4`, après la refonte du TUI.
+> La phase 0 (fondations) est livrée ; les points A1, A2, A3 et A7 et les failles S1 à S6 sont corrigés.
 
 ## 1. Audit
 
@@ -110,25 +111,29 @@ L'aide, le dashboard et les complétions (bash, zsh, fish) sont **générés** �
 
 La syntaxe reste compatible avec les options actuelles (`-t`, `-p`…), qui ne sont que du sucre. On peut définir des sélecteurs nommés dans la config, par exemple `@pro = profile:work tag:!archive`.
 
-### 2.5 Registre v2
+### 2.5 Registre v2 (livré en phase 0)
 
 ```json
 {
   "schema_version": 2,
   "repositories": {
     "api": {
-      "kind": "local",
-      "path": "~/code/api",
-      "remotes": {"origin": "git@github.com:me/api.git"},
+      "path": "/home/me/code/api",
+      "origin": "git@github.com:me/api.git",
+      "author": "Ada",
       "tags": ["backend"], "icons": ["🚀"],
-      "profile": "perso",
-      "added_at": "2026-12-09T10:00:00Z"
+      "profile": null,
+      "kind": "local",
+      "added_at": 1765300000
     }
   }
 }
 ```
 
-La migration v1 → v2 est automatique : `tags: null` devient `[]`, `origin` passe dans `remotes`, et `author` disparaît (il sera calculé à la volée). Une sauvegarde `repositories.v1.json` est conservée.
+- **Migration automatique** depuis le format v1 (un dict plat) : `tags: null` devient `[]`, les champs manquants reçoivent leur valeur par défaut, et l'original est conservé sous `repositories.v1.json`.
+- **Version plus récente** : un registre écrit par un omg plus récent (`schema_version` supérieur) est refusé au lieu d'être écrasé.
+- **Champs pas encore migrés** : `origin` et `author` restent tels quels pour l'instant. Le passage à `remotes` (plusieurs remotes) et le calcul de l'auteur à la volée sont reportés à la phase 1, avec la couche service.
+- **Préparation des phases suivantes** : `profile` et `kind` sont déjà présents pour les profils (phase 3) et les dépôts virtuels (phase 5).
 
 ### 2.6 Hooks
 
@@ -265,7 +270,7 @@ Sur une même machine, un dépôt « perso » et un dépôt « pro » peuvent di
 
 | Phase | Contenu | Pré-requis |
 |-------|---------|------------|
-| 0. Fondations | `pyproject` complet (`build-system`, `requires-python >= 3.10`), commandes dans un vrai package, `OMG_HOME`, store atomique et versionné avec migration v1→v2, `--debug`, tests pytest (HOME temporaire et dépôts fixtures, snapshots en `NO_COLOR`), CI GitHub Actions (3.10–3.13, Linux et macOS), corrections S1 à S6 | Aucun |
+| 0. Fondations ✅ | `pyproject` complet (`build-system`, `requires-python >= 3.10`), commandes dans un vrai package, `OMG_HOME`, store atomique et versionné avec migration v1→v2, `--debug`, tests pytest (HOME temporaire et dépôts fixtures, snapshots en `NO_COLOR`), CI GitHub Actions (3.10–3.13, Linux et macOS), corrections S1 à S6 | Aucun |
 | 1. Noyau extensible | `Command` et registre, `Context`, sélecteur unique, rendu TUI/JSON, complétions générées, plugins via entry points (avec compatibilité pour `modules/*.py`) | 0 |
 | 2. Quotidien | Intégration shell (`omg init`, `cd`, sélecteur flou), `exec`, `fetch`, `status`, `unpushed`, pull parallèle | 1 |
 | 3. Profils | §5 complet | 1 |

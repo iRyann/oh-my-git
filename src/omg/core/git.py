@@ -8,27 +8,29 @@ from dataclasses import dataclass, field
 from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 
+def call(args: List[str], repository_path: str = None) -> int:
+    """Run git interactively (output goes straight to the terminal), without a shell."""
+    command = ["git"] + (["-C", repository_path] if repository_path else []) + list(args)
+    try:
+        return subprocess.run(command).returncode
+    except OSError:
+        return 127
+
+
 def exec(command: str, repository_path: str = None, capture: bool = False) -> Tuple[Optional[int], str]:
-    """Run `git <command>` through the shell (legacy API, used by modules forwarding raw git args).
+    """Legacy API kept for custom modules: run `git <command>` where command is a string.
 
-    Returns (None, output) on success like os.popen().close() did, (code, output) otherwise.
+    The string is split with shlex (no shell involved, so no injection through it).
+    Returns (None, output) on success, like os.popen().close() did, (code, output) otherwise.
     """
-    if repository_path:
-        command = f"cd {shlex.quote(repository_path)} && git {command}"
-    else:
-        command = f"git {command}"
-
+    args = shlex.split(command)
     if capture:
-        result = subprocess.run(command, shell=True, stdout=subprocess.PIPE, text=True)
-        buffer = result.stdout
-    else:
-        result = subprocess.run(command, shell=True)
-        buffer = ""
-
-    return (result.returncode or None), buffer
+        code, out, _ = run(args, repository_path, timeout=None)
+        return (code or None), out
+    return (call(args, repository_path) or None), ""
 
 
-def run(args: List[str], repository_path: str = None, timeout: float = 15) -> Tuple[int, str, str]:
+def run(args: List[str], repository_path: str = None, timeout: Optional[float] = 15) -> Tuple[int, str, str]:
     """Run git without a shell and capture everything. Returns (code, stdout, stderr)."""
     command = ["git"]
     if repository_path:
@@ -185,6 +187,18 @@ def get_commits(repository_path: str, count: int = 5) -> List[Commit]:
         if len(parts) == 4:
             commits.append(Commit(parts[0], parts[1], parts[2], int(parts[3] or 0)))
     return commits
+
+
+def web_url(origin: str) -> str:
+    """Browser URL of a remote: git@host:owner/repo.git and ssh:// forms become https://host/owner/repo."""
+    origin = (origin or "").strip()
+    match = re.match(r"^(?:ssh://)?(?:[\w.-]+@)?([\w.-]+)[:/](?!/)(.+?)(?:\.git)?/?$", origin)
+    if origin.startswith(("http://", "https://")):
+        return origin[:-4] if origin.endswith(".git") else origin
+    if match and not origin.startswith(("file:", "/")):
+        host, repo_path = match.groups()
+        return f"https://{host}/{repo_path.lstrip('/')}"
+    return origin
 
 
 def get_head(repository_path: str) -> str:

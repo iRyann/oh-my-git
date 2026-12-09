@@ -309,3 +309,32 @@ SYSTEM_CALL_ERROR_MESSAGE = "An error occured during a system call."
 
 def PATH_DOES_NOT_EXIST_MESSAGE(path: str) -> str:
     return f"The following path does not exist : {peach(path)}"
+
+
+def grapheme_count(string: str) -> int:
+    """Number of user-perceived characters (approximation of Unicode grapheme clusters).
+
+    Handles combining marks, variation selectors, ZWJ sequences, skin tones, tags
+    and flags (regional indicator pairs), which is what icons are made of.
+    """
+    count = 0
+    previous = ""
+    pending_regional = False
+    for char in string:
+        code = ord(char)
+        extends = (unicodedata.category(char) in ("Mn", "Me", "Mc")
+                   or char in "‍︎️"
+                   or 0x1F3FB <= code <= 0x1F3FF          # skin tones
+                   or 0xE0020 <= code <= 0xE007F          # tags (subdivision flags)
+                   or previous == "‍")                # joined by a ZWJ
+        if 0x1F1E6 <= code <= 0x1F1FF:                   # regional indicators: pairs make a flag
+            if pending_regional:
+                extends, pending_regional = True, False
+            else:
+                pending_regional = True
+        else:
+            pending_regional = False
+        if not extends or count == 0:
+            count += 1
+        previous = char
+    return count

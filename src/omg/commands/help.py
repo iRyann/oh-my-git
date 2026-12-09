@@ -1,4 +1,3 @@
-import importlib
 import time
 from typing import List
 
@@ -9,7 +8,7 @@ from omg.core.tui.colors import style, muted
 from omg.core.tui.components import pad, panel, terminal_width, visible_len
 from omg.core.tui.icons import icon
 from omg.core.tui.theme import color_mode
-from omg.modules import call_module, list_modules
+from omg.modules import call_module, list_modules, load_module
 
 DESCRIPTION = "show this dashboard, or the help of specific commands"
 
@@ -52,7 +51,7 @@ def _describe(module: str) -> tuple:
     if module in COMMANDS:
         return COMMANDS[module]
     try:
-        description = getattr(importlib.import_module(module), "DESCRIPTION", "") or "custom module"
+        description = getattr(load_module(module), "DESCRIPTION", "") or "custom module"
     except Exception:
         description = "custom module"
     return "module", description

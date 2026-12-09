@@ -1,37 +1,68 @@
+"""Command discovery and dispatch.
+
+Core commands live in the `omg.commands` package. Custom commands are plain python
+files exposing an `entrypoint(argv)` function, loaded by file path (never through
+sys.path, so their names can not shadow other modules) from:
+    - $OMG_HOME/plugins/*.py   (recommended)
+    - omg/modules/*.py         (legacy location)
+Core commands take precedence over custom ones with the same name.
+"""
 import glob
 import importlib
+import importlib.util
+import os
+import pkgutil
 import sys
-from os.path import basename, dirname, isfile, join
-from typing import List
+from types import ModuleType
+from typing import Dict, List
 
+import omg.commands
 import omg.core.exceptions as exceptions
+from omg.core.paths import plugins_dir
 
-# updating the program's path
-sys.path.append(dirname(__file__))
-sys.path.append(join(dirname(__file__), "core-modules"))
-
-# registering core modules files, then custom modules files
-modules = glob.glob(join(dirname(__file__), "core-modules/*.py"))
-modules += glob.glob(join(dirname(__file__), "*.py"))
-
-# formating the data, removing .py suffix,  directories and __init__.py
-modules = [
-    basename(f)[:-3] for f in modules if isfile(f) and not f.endswith("__init__.py")
-]
+_LEGACY_DIR = os.path.dirname(__file__)
 
 
-# call a module with arguments
-def call_module(module_name: str, argv: List[str]) -> None:
-    if module_name in modules:
-        module = importlib.import_module(module_name)
-        if "entrypoint" in dir(module):
-            getattr(module, "entrypoint")(argv)
-        else:
-            raise exceptions.ModuleEntryPointNotFoundException(module_name)
-    else:
-        raise exceptions.ModuleNotFoundException(module_name)
+def _core_commands() -> List[str]:
+    return sorted(info.name for info in pkgutil.iter_modules(omg.commands.__path__) if not info.name.startswith("_"))
 
 
-# retrieve the list of all modules
+def _custom_commands() -> Dict[str, str]:
+    commands = {}
+    for directory in (_LEGACY_DIR, plugins_dir()):
+        for path in sorted(glob.glob(os.path.join(directory, "*.py"))):
+            name = os.path.basename(path)[:-3]
+            if not name.startswith("_"):
+                commands[name] = path
+    return commands
+
+
 def list_modules() -> List[str]:
-    return modules
+    """Names of every available command (core first, then custom ones)."""
+    core = _core_commands()
+    return core + sorted(name for name in _custom_commands() if name not in core)
+
+
+def load_module(module_name: str) -> ModuleType:
+    if module_name in _core_commands():
+        return importlib.import_module(f"omg.commands.{module_name}")
+    path = _custom_commands().get(module_name)
+    if path is None:
+        raise exceptions.ModuleNotFoundException(module_name)
+    qualified = f"omg_plugins.{module_name}"
+    if qualified in sys.modules:
+        return sys.modules[qualified]
+    spec = importlib.util.spec_from_file_location(qualified, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[qualified] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def call_module(module_name: str, argv: List[str]) -> None:
+    """Run a command with its arguments."""
+    module = load_module(module_name)
+    entrypoint = getattr(module, "entrypoint", None)
+    if entrypoint is None:
+        raise exceptions.ModuleEntryPointNotFoundException(module_name)
+    entrypoint(argv)

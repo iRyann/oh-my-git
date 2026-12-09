@@ -149,3 +149,9 @@ def accent_for(key: str) -> str:
     for char in key:
         h = (h * 31 + ord(char)) & 0xFFFFFFFF
     return ACCENTS[h % len(ACCENTS)]
+
+
+def reset() -> None:
+    """Forget detected settings (used by tests, or after a config change)."""
+    for cached in (flavour_name, color_mode, nerd_font, escape):
+        cached.cache_clear()

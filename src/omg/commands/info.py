@@ -16,8 +16,7 @@ DESCRIPTION = "show a detailed dashboard about a repository"
 
 
 def _repository_name(repository: dict) -> str:
-    return next((name for name, candidate in omg.core.repositories.get_repositories().items()
-                 if candidate is repository), os.path.basename(repository["path"]))
+    return omg.core.repositories.get_repository_name(repository) or os.path.basename(repository["path"])
 
 
 def entrypoint(argv: List[str]) -> None:

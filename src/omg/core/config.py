@@ -1,53 +1,61 @@
-import json
-import os
+"""User settings (~/.omg/config.json), loaded lazily."""
+from typing import Any, Dict, Optional
+
+from omg.core import paths, store
 
 DEFAULT_CONFIG = {
     "prefered-shell": "/bin/bash",
     "prefered-editor": "vim",
-    "prefered-web_browser": "google-chrome",
+    "prefered-web_browser": "",  # empty: use the system default browser
     # tui
     "theme": "mocha",        # catppuccin flavour: mocha, macchiato, frappe, latte
     "nerd-font": True,       # use Nerd Font glyphs (set to false for plain unicode)
 }
 DEFAUT_CONFIG = DEFAULT_CONFIG  # backward compatibility
 
-OMG_DATA_PATH = os.path.join(os.path.expanduser("~"), ".omg")
-CONFIG_PATH = os.path.join(OMG_DATA_PATH, "config.json")
+_CONFIG: Optional[Dict[str, Any]] = None
 
-# creating the ./omg directory if needed
-if not os.path.isdir(OMG_DATA_PATH):
-    os.mkdir(OMG_DATA_PATH)
 
-# creating the ./omg/config.json if needed
-if not os.path.isfile(CONFIG_PATH):
-    open(CONFIG_PATH, "a").close()
+def _load() -> Dict[str, Any]:
+    global _CONFIG
+    if _CONFIG is None:
+        data = store.read_json(paths.config_path(), {})
+        _CONFIG = data if isinstance(data, dict) else {}
+    return _CONFIG
 
-# opening the file only once
-with open(CONFIG_PATH, "r") as CONFIG_FILE:
-    # parsing the json, creating the dict only once
-    raw_json = CONFIG_FILE.read()
-try:
-    CONFIG = json.loads(raw_json)
-except Exception:  # avoid crashing when the json is empty or wrong
-    CONFIG = dict(DEFAULT_CONFIG)
-    with open(CONFIG_PATH, "w") as CONFIG_FILE:
-        CONFIG_FILE.write(json.dumps(CONFIG, indent=2))
+
+def reset() -> None:
+    """Forget the cached configuration (used by tests)."""
+    global _CONFIG
+    _CONFIG = None
 
 
 def get_config(config_field: str):
-    if config_field in CONFIG:
-        return CONFIG[config_field]
+    config = _load()
+    if config_field in config:
+        return config[config_field]
     return DEFAULT_CONFIG.get(config_field, "")
 
 
 def set_config(config_field: str, value) -> None:
-    CONFIG[config_field] = value
+    _load()[config_field] = value
 
 
 def get_configs() -> dict:
-    return {**DEFAULT_CONFIG, **CONFIG}
+    return {**DEFAULT_CONFIG, **_load()}
 
 
 def save_config() -> None:
-    with open(CONFIG_PATH, "w") as CONFIG_FILE:
-        CONFIG_FILE.write(json.dumps(CONFIG, indent=2))
+    paths.ensure_home()
+    store.write_json(paths.config_path(), _load())
+
+
+def __getattr__(name: str):
+    # backward compatibility: CONFIG / CONFIG_PATH used to be module constants
+    if name == "CONFIG":
+        return _load()
+    if name == "CONFIG_PATH":
+        return paths.config_path()
+    if name == "OMG_DATA_PATH":
+        return paths.omg_home()
+    raise AttributeError(name)

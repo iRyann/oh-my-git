@@ -18,6 +18,12 @@ from omg.core.tui.argparser import OmgArgumentParser
 import os.path
 import sys
 
+def repository_name_from_url(url: str) -> str:
+    """'git@github.com:me/my.github.io.git' -> 'my.github.io'."""
+    name = url.rstrip("/").replace(":", "/").split("/")[-1]
+    return name.removesuffix(".git") or "repository"
+
+
 def entrypoint(argv : List[str])->None:
     # init parser
     parser = OmgArgumentParser(
@@ -35,8 +41,9 @@ def entrypoint(argv : List[str])->None:
     args = parser.parse_args(argv)
     
     # setting the default values
-    if not args.path: args.path = args.remote_url.split("/")[-1].replace(".git","")
-    if not args.alias: args.alias = args.remote_url.split("/")[-1].replace(".git","")
+    default_name = repository_name_from_url(args.remote_url)
+    if not args.path: args.path = default_name
+    if not args.alias: args.alias = default_name
     
     # checking if the alias is available, handling the case if not
     while omg.core.repositories.check_repository(args.alias):
@@ -50,10 +57,10 @@ def entrypoint(argv : List[str])->None:
             sys.exit(1)
 
     # calling git to clone the repo
-    error_code,_ = omg.core.git.exec(f"clone {args.remote_url} {args.path}")
+    error_code = omg.core.git.call(["clone", "--", args.remote_url, args.path])
 
     # exit with error 1 if 'git clone' failed
-    if error_code is not None:
+    if error_code != 0:
         LOG_ERROR(f"git clone failed for {args.remote_url}")
         sys.exit(1)
 
@@ -66,7 +73,7 @@ def entrypoint(argv : List[str])->None:
         "author": author,
         "origin": args.remote_url,
         "path" : os.path.realpath(args.path),
-        "tags" : args.tags,
+        "tags" : args.tags or [],
         "icons" : []
     })
     

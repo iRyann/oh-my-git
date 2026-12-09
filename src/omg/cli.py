@@ -1,21 +1,47 @@
-from omg.modules import call_module
-import omg.core.exceptions as exceptions
-from omg.core.tui.components import LOG_ERROR,MODULE_NOT_FOUND_MESSAGE,MODULE_ENTRYPOINT_NOT_FOUND_MESSAGE
-from typing import List
+import os
 import sys
+from typing import List
 
-def main()->None:
-    argv = sys.argv
-    
-    call_module_safely = exceptions.make_safe(call_module)
+import omg.core.exceptions as exceptions
+from omg.modules import call_module
 
+USAGE_FLAGS = """global options (before the command):
+  --debug      show full tracebacks on errors (or OMG_DEBUG=1)
+  --no-color   disable colors (or NO_COLOR=1)
+  --version    print omg's version"""
+
+
+def version() -> str:
     try:
-        if len(argv) == 1 or argv[1] in ("--help", "-h"):
-            call_module_safely("help",[])
+        from importlib.metadata import version as package_version
+        return package_version("omg")
+    except Exception:
+        return "dev"
+
+
+def main(argv: List[str] = None) -> None:
+    argv = list(sys.argv[1:] if argv is None else argv)
+
+    # global options, accepted before the command name
+    while argv and argv[0].startswith("--") and argv[0] in ("--debug", "--no-color", "--version"):
+        flag = argv.pop(0)
+        if flag == "--debug":
+            os.environ["OMG_DEBUG"] = "1"
+        elif flag == "--no-color":
+            os.environ["OMG_COLOR"] = "never"
+        elif flag == "--version":
+            print(f"omg {version()}")
+            return
+
+    call_module_safely = exceptions.make_safe(call_module)
+    try:
+        if not argv or argv[0] in ("--help", "-h"):
+            call_module_safely("help", [])
         else:
-            call_module_safely(argv[1],argv[2:])
+            call_module_safely(argv[0], argv[1:])
     except KeyboardInterrupt:
         sys.exit(130)
+
 
 if __name__ == "__main__":
     main()
