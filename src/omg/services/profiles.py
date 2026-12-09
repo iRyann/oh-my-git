@@ -293,12 +293,13 @@ class ProfileService:
                 findings.append(("warning", "no profile: the global git identity is used"))
             return findings
         if repository.get("kind", "local") == "local" and os.path.isdir(path):
-            if profile.gitconfig_path() not in self._omg_includes(path):
+            applied = profile.gitconfig_path() in self._omg_includes(path)
+            if not applied:
                 findings.append(("error", f"profile '{profile.name}' is not applied (omg profile apply {alias})"))
             else:
                 findings.append(("ok", f"profile '{profile.name}' applied"))
             email = git.run(["config", "user.email"], path)[1].strip()
-            if profile.email and email != profile.email:
+            if applied and profile.email and email != profile.email:
                 findings.append(("error", f"git uses the email {email or '(none)'} instead of {profile.email}"))
             others = {p.email: p.name for p in self.profiles().values() if p.email and p.name != profile.name}
             code, out, _ = git.run(["log", "-200", "--format=%ae"], path)

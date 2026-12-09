@@ -114,7 +114,9 @@ class DoctorCommand(Command):
         print(f"   {style(icon('ok'), fg='green')} {plural(healthy, 'repository', 'repositories')} without remark")
         print()
         if problems:
-            LOG(f"{plural(problems, 'problem')} found", level="warning")
+            fixable = any("not applied" in m for f in report["repositories"].values() for _, m in f)
+            LOG(f"{plural(problems, 'problem')} found" + (" · `omg doctor --fix` applies missing profiles" if fixable else ""),
+                level="warning")
             raise SystemExit(1)
         LOG("All good.", level="success")
 

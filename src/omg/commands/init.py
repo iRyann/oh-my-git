@@ -16,6 +16,12 @@ omg() {{
     local __omg_dir
     __omg_dir="$(OMG_SHELL_INTEGRATION=1 _omg_bin cd "$@")" || return $?
     [ -n "$__omg_dir" ] && builtin cd -- "$__omg_dir"
+  elif [ "$1" = ui ]; then
+    local __omg_file __omg_dir
+    __omg_file="$(mktemp)"
+    OMG_CD_FILE="$__omg_file" _omg_bin "$@"
+    __omg_dir="$(cat "$__omg_file")"; rm -f "$__omg_file"
+    [ -n "$__omg_dir" ] && builtin cd -- "$__omg_dir"
   else
     _omg_bin "$@"
   fi
@@ -61,6 +67,11 @@ end
 function omg
     if test (count $argv) -gt 0; and test "$argv[1]" = cd
         set -l dir (env OMG_SHELL_INTEGRATION=1 {bin} cd $argv[2..-1]); or return $status
+        test -n "$dir"; and builtin cd -- $dir
+    else if test (count $argv) -gt 0; and test "$argv[1]" = ui
+        set -l file (mktemp)
+        env OMG_CD_FILE=$file {bin} $argv
+        set -l dir (cat $file); rm -f $file
         test -n "$dir"; and builtin cd -- $dir
     else
         _omg_bin $argv

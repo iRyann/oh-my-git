@@ -1,7 +1,7 @@
 # omg : audit et proposition d'architecture
 
-> Statut : proposition (RFC). Base : la branche `claude/great-galileo-r6xge4`, après la refonte du TUI.
-> La phase 0 (fondations) est livrée ; les points A1, A2, A3 et A7 et les failles S1 à S6 sont corrigés.
+> Statut : implémenté. Les phases 0 à 6 sont livrées sur la branche `claude/great-galileo-r6xge4`
+> (voir §7 pour les écarts entre ce document et le code).
 
 ## 1. Audit
 
@@ -279,3 +279,16 @@ Sur une même machine, un dépôt « perso » et un dépôt « pro » peuvent di
 | 6. Bonus | `omg ui` (Textual), `stats`, FUSE | 5 |
 
 Chaque phase est livrable seule. La phase 0 est la seule bloquante, et elle est petite : quelques jours.
+
+
+## 7. Livraison
+
+| Phase | Livré | Écarts / reste à faire |
+| --- | --- | --- |
+| 0 | registre v2, stockage atomique, OMG_HOME, CI | `remotes` multiples du registre reportés |
+| 1 | `Command`, catalogue (cœur, entry points, `~/.omg/plugins`), `Context`, sélecteurs, `--json`, complétion, hooks | — |
+| 2 | `init` (bash/zsh/fish), `cd` avec picker, `status`, `fetch`, `pull` parallèle, `exec`, `unpushed`, `run` (package.json, Makefile, justfile), `doctor` | — |
+| 3 | `profile` (ls, add, set, show, rm, default, apply, doctor), helper `omg credential`, profils dans `clone` | signature x509 non testée |
+| 4 | `remote ls`, `export`, `bootstrap`, `update`, résumé forge dans `info` | Bitbucket et Codeberg : raccourcis seulement, pas d'API |
+| 5 | clone partiel `--virtual`, `ls`, `cat`, `tree`, `open`, `shell`, `materialize --sparse`, backend `--backend api`, complétion `repo:path` | `grep` du shell télécharge les fichiers lus (avertissement au-delà de 50) |
+| 6 | `stats` (heatmap), `ui` (Textual, extra `[ui]`), `mount` (FUSE, extra `[fuse]`) | `mount` testé sur la classe d'opérations seulement (pas de libfuse en CI) |

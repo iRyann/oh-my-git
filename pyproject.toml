@@ -12,6 +12,9 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
+ui = ["textual>=0.80"]
+fuse = ["mfusepy>=1.0"]
+all = ["textual>=0.80", "mfusepy>=1.0"]
 
 [project.scripts]
 omg = "omg.cli:main"
