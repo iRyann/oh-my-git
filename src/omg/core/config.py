@@ -1,42 +1,69 @@
-from omg.core.exceptions import SystemCallErrorException
-from typing import List
-import json
-import os
+"""User settings (~/.omg/config.json), loaded lazily."""
+from typing import Any, Dict, Optional
 
-DEFAUT_CONFIG = {
-    "prefered-shell":"/bin/bash",
+from omg.core import paths, store
+
+DEFAULT_CONFIG = {
+    "prefered-shell": "/bin/bash",
     "prefered-editor": "vim",
-    "prefered-web_browser": "google-chrome"
+    "prefered-web_browser": "",  # empty: use the system default browser
+    # tui
+    "theme": "mocha",        # catppuccin flavour: mocha, macchiato, frappe, latte
+    "nerd-font": True,       # use Nerd Font glyphs (set to false for plain unicode)
+    # cloning
+    "clone-root": "",        # where `omg clone` puts repositories (empty: current directory)
+    "clone-layout": "flat",  # flat: <root>/<repo>   host: <root>/<host>/<owner>/<repo>
+    "clone-protocol": "ssh", # protocol used to expand shortcuts such as gh:owner/repo
 }
+DEFAUT_CONFIG = DEFAULT_CONFIG  # backward compatibility
 
-OMG_DATA_PATH = os.path.join(os.path.expanduser("~"), ".omg")
-CONFIG_PATH = os.path.join(OMG_DATA_PATH, "config.json")
+_CONFIG: Optional[Dict[str, Any]] = None
 
-# creating the ./omg directory if needed
-if not os.path.isdir(OMG_DATA_PATH):
-    os.mkdir(OMG_DATA_PATH)
 
-# creating the ./omg/config.json if needed
-if not os.path.isfile(CONFIG_PATH):
-    open(CONFIG_PATH, "a").close()
+def _load() -> Dict[str, Any]:
+    global _CONFIG
+    if _CONFIG is None:
+        data = store.read_json(paths.config_path(), {})
+        _CONFIG = data if isinstance(data, dict) else {}
+    return _CONFIG
 
-# opening the file only once
-with open(CONFIG_PATH,"r") as CONFIG_FILE: 
-    # parsing the json, creating the dict only once
-    raw_json = CONFIG_FILE.read()
-try:
-    CONFIG = json.loads(raw_json)
-except:  # avoid crashing when the json is empty or wrong
-    CONFIG = DEFAUT_CONFIG
-    with open(CONFIG_PATH,"w") as CONFIG_FILE: 
-        CONFIG_FILE.write(json.dumps(CONFIG))
 
-def get_config(config_field : str):
-    if config_field in CONFIG.keys():
-        return CONFIG[config_field]
-    else:
-        return ""
+def reset() -> None:
+    """Forget the cached configuration (used by tests)."""
+    global _CONFIG
+    _CONFIG = None
+
+
+def get_config(config_field: str):
+    config = _load()
+    if config_field in config:
+        return config[config_field]
+    return DEFAULT_CONFIG.get(config_field, "")
+
+
+def set_config(config_field: str, value) -> None:
+    _load()[config_field] = value
+
+
+def unset_config(config_field: str) -> None:
+    _load().pop(config_field, None)
+
+
+def get_configs() -> dict:
+    return {**DEFAULT_CONFIG, **_load()}
+
 
 def save_config() -> None:
-    with open(CONFIG_PATH,"w") as CONFIG_FILE: 
-        CONFIG_FILE.write(json.dumps(CONFIG))
+    paths.ensure_home()
+    store.write_json(paths.config_path(), _load())
+
+
+def __getattr__(name: str):
+    # backward compatibility: CONFIG / CONFIG_PATH used to be module constants
+    if name == "CONFIG":
+        return _load()
+    if name == "CONFIG_PATH":
+        return paths.config_path()
+    if name == "OMG_DATA_PATH":
+        return paths.omg_home()
+    raise AttributeError(name)

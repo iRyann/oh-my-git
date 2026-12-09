@@ -1,7 +1,28 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "omg"
-version = "0.1.0"
+version = "0.2.0"
+description = "oh-my-git: a supercharged git repository manager"
+readme = "README.md"
+requires-python = ">=3.10"
 dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+ui = ["textual>=0.80"]
+fuse = ["mfusepy>=1.0"]
+all = ["textual>=0.80", "mfusepy>=1.0"]
 
 [project.scripts]
 omg = "omg.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
