@@ -103,9 +103,15 @@ class CdCommand(Command):
         subprocess.run([shell], cwd=path)
 
     def execute(self, ctx, argv):
+        import contextlib
         args = self.parse(argv)
         self.print_mode = args.print_path or os.environ.get("OMG_SHELL_INTEGRATION") == "1"
-        path = self.run(ctx, args)
+        if self.print_mode:
+            # stdout is captured by the shell: only the path may go there
+            with contextlib.redirect_stdout(sys.stderr):
+                path = self.run(ctx, args)
+        else:
+            path = self.run(ctx, args)
         self.render(ctx, path)
         return path
 
