@@ -4,12 +4,13 @@ import omg.core.repositories
 from typing import List
 import omg.core.config
 import argparse
+from omg.core.tui.argparser import OmgArgumentParser
 import sys
 import os
 
 def entrypoint(argv : List[str])->None:
     # init parser
-    parser = argparse.ArgumentParser(
+    parser = OmgArgumentParser(
                         prog='omg icon',
                         description="omg icon allows you to append unicode characters after your repository's alias. You can copy and paste icons from here : https://www.amp-what.com/",
                         epilog="See 'omg --help' to get further help")

@@ -9,10 +9,13 @@ def main()->None:
     
     call_module_safely = exceptions.make_safe(call_module)
 
-    if len(argv) == 1 or argv[1] == "--help":
-        call_module_safely("help",[])
-    else:
-        call_module_safely(argv[1],argv[2:])
+    try:
+        if len(argv) == 1 or argv[1] in ("--help", "-h"):
+            call_module_safely("help",[])
+        else:
+            call_module_safely(argv[1],argv[2:])
+    except KeyboardInterrupt:
+        sys.exit(130)
 
 if __name__ == "__main__":
     main()

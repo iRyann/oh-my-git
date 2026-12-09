@@ -1,21 +1,26 @@
 from omg.core.tui.components import (
                                 LOG,
                                 LOG_WARNING,
+                                LOG_ERROR,
+                                LOG_SUCCESS,
                                 ADDING_REPO_TO_REGISTER_MESSAGE,
                                 REPOSITORY_NAME_ALREADY_EXISTS_MESSAGE,
                                 NEW_REPOSITORY_NAME_QUESTION_ALIAS,
-                                PROCEED_QUESTION_MESSAGE)
+                                PROCEED_QUESTION_MESSAGE,
+                                alias,
+                                ask)
 from omg.core.exceptions import RepositoryAlreadyExistsException
 import omg.core.repositories
 from typing import List
 import omg.core.git
 import argparse
+from omg.core.tui.argparser import OmgArgumentParser
 import os.path
 import sys
 
 def entrypoint(argv : List[str])->None:
     # init parser
-    parser = argparse.ArgumentParser(
+    parser = OmgArgumentParser(
                         prog='omg clone',
                         description='omg clone allows you to use basic cloning features of git,\nwhile performing additionnal treatments to include the cloned repository in the oh-my-git workflow',
                         epilog="See 'omg --help' to get further help")
@@ -34,24 +39,23 @@ def entrypoint(argv : List[str])->None:
     if not args.alias: args.alias = args.remote_url.split("/")[-1].replace(".git","")
     
     # checking if the alias is available, handling the case if not
-    proceed = omg.core.repositories.check_repository(args.alias)
-    while proceed:
+    while omg.core.repositories.check_repository(args.alias):
         LOG_WARNING(REPOSITORY_NAME_ALREADY_EXISTS_MESSAGE(args.alias))
         try:
-            proceed = input(PROCEED_QUESTION_MESSAGE) == "Y"
-            if proceed:
-                args.alias = input(NEW_REPOSITORY_NAME_QUESTION_ALIAS)
-                proceed = omg.core.repositories.check_repository(args.alias)
-            else:
-                sys.exit(0)                
-        except:
+            if not ask(PROCEED_QUESTION_MESSAGE):
+                sys.exit(0)
+            args.alias = input(NEW_REPOSITORY_NAME_QUESTION_ALIAS).strip() or args.alias
+        except (EOFError, KeyboardInterrupt):
+            print()
             sys.exit(1)
 
     # calling git to clone the repo
     error_code,_ = omg.core.git.exec(f"clone {args.remote_url} {args.path}")
 
-    # exit with error 1 if popen.close() returns an error, (meaning 'git clone' failed)
-    if(error_code != None): sys.exit(1)
+    # exit with error 1 if 'git clone' failed
+    if error_code is not None:
+        LOG_ERROR(f"git clone failed for {args.remote_url}")
+        sys.exit(1)
 
     # adding the repos to the register
     LOG(ADDING_REPO_TO_REGISTER_MESSAGE(args.remote_url, args.alias,args.tags))
@@ -67,3 +71,4 @@ def entrypoint(argv : List[str])->None:
     })
     
     omg.core.repositories.save_repositories()
+    LOG_SUCCESS(f"{alias(args.alias)} is ready. Try 'omg info {args.alias}'")

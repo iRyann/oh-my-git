@@ -9,13 +9,14 @@ import omg.core.repositories
 from typing import List
 import omg.core.config
 import argparse
+from omg.core.tui.argparser import OmgArgumentParser
 import json
 import sys
 import os
 
 def entrypoint(argv : List[str])->None:
     # init parser
-    parser = argparse.ArgumentParser(
+    parser = OmgArgumentParser(
                         prog='omg run',
                         description="omg run allows you to run scripts in a repository.",
                         epilog="See 'omg --help' to get further help")

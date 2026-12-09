@@ -4,14 +4,15 @@ import omg.core.repositories
 from typing import List
 import omg.core.config
 import argparse
+from omg.core.tui.argparser import OmgArgumentParser
 import sys
 import os
 
 def entrypoint(argv : List[str])->None:
     # init parser
-    parser = argparse.ArgumentParser(
+    parser = OmgArgumentParser(
                         prog='omg edit',
-                        description="omg rm allows you to open a new shell session which the current working directory is set to the root of a specific git repository.",
+                        description="omg edit opens a repository in your preferred editor (see `omg config prefered-editor`).",
                         epilog="See 'omg --help' to get further help")
 
     # add arguments

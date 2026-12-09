@@ -1,4 +1,5 @@
 import argparse
+from omg.core.tui.argparser import OmgArgumentParser
 from os import getcwd
 from sys import exit
 from typing import List
@@ -30,7 +31,7 @@ def execute(cmd: str,path : str) -> None:
 
 def entrypoint(argv: List[str]) -> None:
     # init parser
-    parser = argparse.ArgumentParser(
+    parser = OmgArgumentParser(
         prog="omg legacy",
         description="omg legacy enables you to execute a git command on a certain repository",
         epilog="See 'omg --help' to get further help",

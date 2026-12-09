@@ -9,12 +9,13 @@ import omg.core.repositories
 from typing import List
 import omg.core.git
 import argparse
+from omg.core.tui.argparser import OmgArgumentParser
 import sys
 import os
 
 def entrypoint(argv : List[str])->None:
     # init parser
-    parser = argparse.ArgumentParser(
+    parser = OmgArgumentParser(
                         prog='omg commit',
                         description='omg commit allows you to commit changes to a repository referenced by its alias.',
                         epilog="See 'omg --help' to get further help")

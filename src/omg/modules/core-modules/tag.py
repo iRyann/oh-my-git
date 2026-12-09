@@ -8,11 +8,12 @@ import omg.core.repositories
 from omg.core.tui.colors import blue,green,yellow,red
 from typing import List
 import argparse
+from omg.core.tui.argparser import OmgArgumentParser
 import sys
 
 def entrypoint(argv : List[str])->None:
     # init parser
-    parser = argparse.ArgumentParser(
+    parser = OmgArgumentParser(
                         prog='omg tag',
                         description='omg tag allows you to add or remove tags on a repository.',
                         epilog="See 'omg --help' to get further help")

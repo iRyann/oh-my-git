@@ -4,14 +4,15 @@ import omg.core.repositories
 from typing import List
 import omg.core.config
 import argparse
+from omg.core.tui.argparser import OmgArgumentParser
 import sys
 import os
 
 def entrypoint(argv : List[str])->None:
     # init parser
-    parser = argparse.ArgumentParser(
+    parser = OmgArgumentParser(
                         prog='omg origin',
-                        description="omg rm allows you to show/open the origin of a specific git repository.",
+                        description="omg origin shows or opens (in your preferred web browser) the origin of a repository.",
                         epilog="See 'omg --help' to get further help")
 
     # add arguments

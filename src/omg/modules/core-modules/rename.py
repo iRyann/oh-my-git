@@ -8,12 +8,13 @@ import omg.core.repositories
 from omg.core.tui.colors import blue,green,yellow,red
 from typing import List
 import argparse
+from omg.core.tui.argparser import OmgArgumentParser
 import sys
 import os
 
 def entrypoint(argv : List[str])->None:
     # init parser
-    parser = argparse.ArgumentParser(
+    parser = OmgArgumentParser(
                         prog='omg rename',
                         description='omg rename allows you to rename a repository alias and/or its directory on the file system.',
                         epilog="See 'omg --help' to get further help")

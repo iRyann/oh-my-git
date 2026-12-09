@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 from typing import Any, Dict, List, Set
 
 from omg.core.exceptions import (InvalidRepositoryDataStructureException,
@@ -113,16 +114,11 @@ def forget_repositories(repositories_names: List[str]) -> None:
 def remove_repositories(repositories_names: List[str]) -> None:
     if not (set(repositories_names) <= set(REPOSITORIES.keys())):
         raise RepositoryDoesNotExistsException(repositories_names)
-    else:
-        for repository_name in repositories_names:
-            try:
-                error_code = os.popen(
-                    f'rm -Rf {REPOSITORIES[repository_name]["path"]}', "r"
-                ).close()
-                if error_code != None:
-                    raise SystemCallErrorException(f"removal of {repository_name}")
-            except exception:
-                raise exception
+    for repository_name in repositories_names:
+        try:
+            shutil.rmtree(REPOSITORIES[repository_name]["path"])
+        except OSError:
+            raise SystemCallErrorException(f"removal of {repository_name}")
 
 
 # save the REPOSITORIES object state to the repository.json file

@@ -1,5 +1,6 @@
 from typing import List
 from os import environ
+import sys
 from sys import exit as sys_exit
 from omg.core.tui.components import LOG_ERROR, LOG_WARNING, LOG_DEV_WARNING
 import omg.core.tui.components
@@ -32,6 +33,12 @@ def make_safe(function : callable, resolve : callable = None) -> callable:
                 sys_exit(1)
             elif resolve != None:
                 return resolve(exception)
+
+        except BrokenPipeError:
+            # output piped into a command that stopped reading (e.g. `omg list | head`)
+            import os
+            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+            sys_exit(0)
 
         except Exception as exception: 
             LOG_ERROR(f"The following error occured : {exception}")
