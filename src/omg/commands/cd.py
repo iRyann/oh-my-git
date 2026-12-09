@@ -98,8 +98,8 @@ class CdCommand(Command):
             print(path)
             return
         shell = ctx.config.get_config("prefered-shell") or os.environ.get("SHELL", "/bin/sh")
-        LOG_WARNING(f"Opening a new shell in {style(path, fg='text')} "
-                    f"{muted('(exit to come back; `eval \"$(omg init <shell>)\"` makes omg cd change the current shell)')}")
+        hint = muted('(exit to come back; `eval "$(omg init <shell>)"` makes omg cd change the current shell)')
+        LOG_WARNING(f"Opening a new shell in {style(path, fg='text')} {hint}")
         subprocess.run([shell], cwd=path)
 
     def execute(self, ctx, argv):
