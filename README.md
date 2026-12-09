@@ -2,34 +2,77 @@
 
 ---
 
-> A supercharged git repository manager.
+> **git gère un dépôt. omg gère tous les vôtres.**
 
-# Fonctionnalités
+`git` est excellent… à l'intérieur d'**un** dépôt. Mais un développeur en a des dizaines : le monorepo du
+travail, les microservices, les dotfiles, les projets perso, les libs qu'on lit sans y contribuer. Pour tout
+ce qui se passe *entre* les dépôts, git n'a pas de réponse, et on finit avec des `for d in */; do (cd $d && git pull); done`,
+des alias shell, un mauvais email dans l'historique et du code oublié sur une machine.
+
+omg est la couche au-dessus : il connaît tous vos dépôts, sait qui vous êtes dans chacun et vous laisse agir
+sur un, dix ou cent dépôts avec la même commande. Il ne remplace pas git : dans un dépôt, vous continuez à taper
+`git commit`, et omg a simplement fait en sorte qu'il utilise la bonne identité.
+
+## Ce que git ne fait pas
+
+| Situation | Avec git seul | Avec omg |
+| --- | --- | --- |
+| « Où est ce dépôt déjà ? » | `cd ~/dev/…/…`, `find ~ -name .git` | `omg cd api` (recherche floue, complétion) |
+| Lundi matin : tout mettre à jour | une boucle shell, séquentielle, qui s'arrête au premier conflit | `omg pull` : en parallèle, fast-forward seulement, résumé par dépôt |
+| « Qu'est-ce qui demande mon attention ? » | `git status` dans chaque dossier | `omg status` : seulement les dépôts sales, en retard, divergents ou en conflit |
+| Changer de machine / partir en congé | espérer avoir tout poussé | `omg unpushed` : commits non poussés, branches sans upstream, stashes, fichiers non commités, partout |
+| Perso et pro sur le même poste | `git config user.email` à la main dans chaque clone, clés SSH via `~/.ssh/config` bricolé, mauvais email découvert après coup | `omg profile` : identité, clé SSH, signature et jeton appliqués automatiquement selon le remote ; `omg doctor` repère les fuites |
+| Lancer une commande partout | `for` + `cd` + gestion d'erreurs | `omg exec tag:backend -- npm audit` |
+| Lire le code d'un gros dépôt sans le cloner | cloner des Go, ou naviguer sur le site web | `omg clone gh:torvalds/linux --virtual` puis `omg ls`, `omg cat`, `omg shell` : seuls les fichiers lus sont téléchargés |
+| Nouveau poste | se souvenir de tout ce qu'on avait cloné, et où | `omg export` sur l'ancien, `omg bootstrap omg.json` sur le nouveau |
+| « Quels repos de l'orga n'ai-je pas ? » | page web de l'orga, comparaison à l'œil | `omg remote ls gh:acme --missing` |
+| Lancer le projet | lire le README pour trouver `npm run dev` / `make` / `just` | `omg run` : détecte package.json, Makefile, justfile |
+
+Tout se filtre avec des **sélecteurs** : `omg pull tag:work`, `omg exec @dirty -- git stash`,
+`omg status !tag:archive`, `profile:perso`, `state:behind`… et chaque commande de lecture sort du `--json` pour vos scripts.
+
+## Démarrer en 2 minutes
+
+```bash
+pip install .                    # Python 3.10+, aucune dépendance
+eval "$(omg init zsh)"           # dans ~/.zshrc : vrai `omg cd` + complétion (bash, fish aussi)
+omg find ~/dev                   # enregistre tous les dépôts trouvés
+omg profile add work --email me@acme.com --ssh-key ~/.ssh/id_acme --match 'github.com/acme/**'
+omg status                       # ce qui demande votre attention
+```
+
+## Toutes les commandes
 
 | Domaine | Commandes |
 | --- | --- |
 | Dépôts | `list`, `status`, `info`, `stats`, `clone`, `remote ls`, `find`, `tag`, `icon`, `rename`, `rm`, `export`, `bootstrap` |
-| Git | `pull`, `update`, `fetch`, `exec`, `unpushed`, `commit`, `legacy` |
+| Git sur plusieurs dépôts | `pull`, `fetch`, `exec`, `unpushed`, `update`, `commit`, `legacy` |
 | Espace de travail | `ui`, `cd`, `edit`, `origin`, `run`, `doctor` |
 | Dépôts virtuels | `ls`, `cat`, `tree`, `open`, `shell`, `materialize`, `mount` |
 | Réglages | `init`, `profile`, `config`, `help` |
 
-- **Sélecteurs** partout : `omg pull tag:work !state:dirty`, `omg exec @dirty -- git stash`, `@all`, `@missing`, `@virtual`, `@attention`.
-- **`--json`** sur les commandes de lecture, pour les scripts (`omg --json status | jq`).
-- **Intégration shell** : `eval "$(omg init zsh)"` donne un vrai `omg cd` (sélecteur flou avec fzf si présent,
-  `omg cd api/src`) et la complétion des commandes, dépôts, tags, profils et chemins `repo:path`.
-- **Profils d'identité** : `omg profile add work --email me@acme.com --ssh-key ~/.ssh/id_acme --match 'github.com/acme/**'
-  --forge github.com=me-acme@env:ACME_TOKEN`. omg écrit un fichier git par profil et l'inclut dans chaque dépôt :
-  un `git commit` tapé à la main utilise la bonne identité, la bonne clé SSH et le bon jeton (helper de credentials,
-  jeton lu dans une variable ou une commande, jamais stocké). `omg doctor` repère les emails qui fuient.
-- **Forges** (GitHub, GitLab) : raccourcis `gh:owner/repo`, `gl:group/repo`, `omg remote ls gh:acme` marque ce qui est
-  déjà cloné, `omg info` affiche étoiles, PR, issues et dernière release (et propose `omg update`).
-- **Dépôts virtuels** : `omg clone gh:torvalds/linux --virtual` ne télécharge que l'arbre (clone partiel git). On parcourt
-  avec `omg ls linux:drivers`, `omg cat linux:README`, `omg shell linux` (ls, cd, cat, find, grep...), chaque fichier lu
-  est récupéré à la demande. `omg materialize linux --sparse drivers/gpu` le transforme en vrai dépôt.
-  `omg mount ~/fs` expose les dépôts comme un système de fichiers en lecture seule (FUSE).
-- **Extensible** : commandes en plugins (entry points `omg.commands` ou `~/.omg/plugins/*.py`), hooks
-  (`~/.omg/hooks/post_clone`...), voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+`omg help <commande>` détaille chacune, avec des exemples.
+
+### Profils d'identité, en détail
+
+`omg profile add work --email me@acme.com --ssh-key ~/.ssh/id_acme --match 'github.com/acme/**' --forge github.com=me-acme@env:ACME_TOKEN`
+
+omg écrit un fichier de config git par profil et l'inclut (`include.path`) dans chaque dépôt concerné. Résultat :
+un `git commit` ou `git push` tapé à la main utilise la bonne identité, la bonne clé SSH et le bon jeton HTTPS
+(via un helper de credentials ; le jeton est lu dans une variable ou une commande comme `gh auth token`,
+jamais stocké). Les nouveaux clones reçoivent le profil dont les règles correspondent au remote.
+
+### Dépôts virtuels, en détail
+
+`omg clone --virtual` fait un clone partiel git (`--filter=blob:none --depth=1`) : l'arborescence complète
+tient en quelques Ko, et chaque fichier n'est récupéré qu'au moment où on le lit (`omg cat`, `omg open`,
+`omg shell`). `omg materialize linux --sparse drivers/gpu` le transforme en vrai dépôt limité aux dossiers
+voulus. `omg mount ~/fs` expose tous les dépôts comme un système de fichiers en lecture seule (FUSE).
+
+### Extensible
+
+Commandes en plugins (entry points `omg.commands` ou `~/.omg/plugins/*.py`), hooks (`~/.omg/hooks/post_clone`…).
+Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 # Interface
 
